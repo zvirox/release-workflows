@@ -134,7 +134,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       is_prerelease: ${{ steps.version.outputs.is_prerelease }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Parse tag and semver
         id: version
         run: |
@@ -217,7 +217,7 @@ jobs:
       APP_NAME: ${{ inputs.app_name }}
       VERSION: ${{ needs.validate-version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Install system dependencies
         run: |
@@ -355,7 +355,7 @@ jobs:
     outputs:
       has_dist: ${{ steps.frontend.outputs.has_dist }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - uses: actions/setup-node@v4
         with:
@@ -401,7 +401,7 @@ jobs:
       APP_NAME: ${{ inputs.app_name }}
       VERSION: ${{ needs.validate-version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Download frontend dist
         if: needs.build-frontend.outputs.has_dist == 'true'
@@ -482,7 +482,7 @@ jobs:
       APP_NAME: ${{ inputs.app_name }}
       VERSION: ${{ needs.validate-version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Download frontend dist
         if: needs.build-frontend.outputs.has_dist == 'true'
@@ -564,7 +564,7 @@ jobs:
       APP_NAME: ${{ inputs.app_name }}
       VERSION: ${{ needs.validate-version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Download frontend dist
         if: needs.build-frontend.outputs.has_dist == 'true'
@@ -853,7 +853,7 @@ jobs:
       }}
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v4
         with:
           name: release-packages
