@@ -79,9 +79,14 @@ in the default (single-binary) mode on `ubuntu-22.04`:
    (`check_version_flag: true`), validate the desktop entry, and remove the
    package cleanly.
 7. **publish-release** — GitHub Release with the three packages and checksums;
-   pre-releases for `-`/`+` tags. `SHA256SUMS.sig` is created only when the
+   pre-releases for `-`/`+` tags. `SHA256SUMS.sig` is created when the
    `SIGNING_KEY` / `SIGNING_KEY_ID` / `SIGNING_PASSPHRASE` repository secrets
-   are set; otherwise signing is skipped with a log line.
+   are set (signed with `Mothership Vibe Release <releases@climin.ai>`,
+   fingerprint `B9E0C9B93230AC614E9A9598C19C63AD77209896`); otherwise signing is
+   skipped with a log line. Because `climin-ai/mothership-vibe` is in a
+   different organization from `zvirox/release-workflows`, the caller passes
+   the three secrets **by name** — `secrets: inherit` only works within the
+   same organization/enterprise and would silently deliver empty values.
 
 ## App-side prerequisites (PLAN.md P6.3 / P6.4)
 
