@@ -17,6 +17,11 @@ on:
         type: string
         default: "npm"
         description: "npm or pnpm"
+      pnpm_version:
+        required: false
+        type: string
+        default: "10"
+        description: "pnpm version installed when package_manager is pnpm (match packageManager in package.json)"
       build_cmd:
         required: false
         type: string
@@ -50,6 +55,11 @@ on:
         required: false
         type: string
         default: "stable"
+      go_version:
+        required: false
+        type: string
+        default: ""
+        description: "Go toolchain version installed when set (e.g. 1.27.x); leave empty for apps without a Go sidecar"
       runs_on:
         required: false
         type: string
@@ -226,12 +236,19 @@ jobs:
         if: inputs.package_manager == 'pnpm'
         uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: ${{ inputs.pnpm_version }}
 
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ inputs.rust_version }}
+
+      - name: Setup Go (if required)
+        if: inputs.go_version != ''
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ inputs.go_version }}
+          cache: false
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
@@ -348,7 +365,7 @@ jobs:
         if: inputs.package_manager == 'pnpm'
         uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: ${{ inputs.pnpm_version }}
 
       - name: Build frontend
         id: frontend
@@ -405,6 +422,13 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ inputs.rust_version }}
+
+      - name: Setup Go (if required)
+        if: inputs.go_version != ''
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ inputs.go_version }}
+          cache: false
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
@@ -481,6 +505,13 @@ jobs:
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           "$HOME/.cargo/bin/rustc" --version
 
+      - name: Setup Go (if required)
+        if: inputs.go_version != ''
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ inputs.go_version }}
+          cache: false
+
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
@@ -550,6 +581,13 @@ jobs:
             git curl tar gzip ca-certificates rustup ${{ inputs.arch_build_deps }}
           rustup default "${{ inputs.rust_version }}"
           rustc --version
+
+      - name: Setup Go (if required)
+        if: inputs.go_version != ''
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ inputs.go_version }}
+          cache: false
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2

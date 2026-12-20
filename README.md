@@ -4,9 +4,9 @@ Reusable GitHub Actions workflows for uniform Linux packaging and releases acros
 
 ---
 
-## Six-Application Packaging & Release Audit Summary
+## Seven-Application Packaging & Release Audit Summary
 
-Conducted on Nov 24, 2026 per the **Uniform Linux Release and Packaging Plan** (@Prakash).
+Conducted on Nov 24, 2026 per the **Uniform Linux Release and Packaging Plan** (@Prakash); Mothership Vibe added Dec 20, 2026 (multi-toolchain recipe).
 
 ### Cross-App Comparison Matrix
 
@@ -18,6 +18,7 @@ Conducted on Nov 24, 2026 per the **Uniform Linux Release and Packaging Plan** (
 | **Audio Labs Pro** | `audio-labs-pro` | `alp-desktop` (+ `alp-cli`, `alp-infer`) | `Audio Labs Pro` | `ci.yml`, `release.yml` | `0.1.0` / `1.0.0` / `0.1.0` | `v0.0.1-alpha.9` | `.deb`, `.rpm`, Flatpak | **Binary name mismatch** (`alp-desktop` vs repo `audio-labs-pro`); Flatpak job to delete; version mismatch across manifests. |
 | **Easy Edits Pro** | `easy-edits-pro` | `saturn-tauri` (+ `saturn-plugin-worker`) | `Easy Edits Pro` | `ci.yml`, `linux-packages.yml` | `0.1.0` / `0.1.0` / `0.1.0` | `v0.1.3-beta.2` | `.deb`, `.rpm`, Flatpak | **Binary name mismatch** (`saturn-tauri` vs repo `easy-edits-pro`); Flatpak to delete; version was dynamically mutated in CI. |
 | **Net Watch Pro** | `net-watch-pro` | `netwatch-app` (+ `netwatchd`) | `Net Watch Pro` | `ci.yml`, `hardening.yml`, `release.yml` | `0.9.2-beta.4` / `0.9.2-beta.4` / `0.9.2-beta.4` | `v0.9.2-beta.4` | `.deb`, `.rpm`, `.tar.gz`, AUR source tarball | **Binary name mismatch** (`netwatch-app` vs repo `net-watch-pro`); AUR/tarball to delete; daemon & systemd unit to preserve. |
+| **Mothership Vibe** | `climin-ai/mothership-vibe` | `mothership-vibe` (+ `vibe-server`, `vibe-automation`) | `Mothership Vibe` | **None** (recipe ready) | `0.1.0` / `0.1.0` / `0.1.0` | none yet (`v0.1.0` planned) | none yet — recipe builds `.deb`, `.rpm`, `.pkg.tar.zst` | No release workflow in git yet; multi-toolchain build (pnpm + Tauri/Rust + Go + Python/PyInstaller); `apps/web/package.json` and `packages/shared/package.json` were `1.0.0` and were aligned to `0.1.0`. |
 
 ---
 
@@ -53,7 +54,7 @@ The packaging plan's **Rule 3** mandates:
 
 ## Locked Release Policy (Final & Enforced)
 
-All six Zvirox Linux desktop repositories (`starship-control`, `screen-studio-pro`, `audio-labs-pro`, `agentic-tuneup-pro`, `easy-edits-pro`, `net-watch-pro`) strictly follow this release manifest:
+All Zvirox Linux desktop repositories (`starship-control`, `screen-studio-pro`, `audio-labs-pro`, `agentic-tuneup-pro`, `easy-edits-pro`, `net-watch-pro`, `mothership-vibe`) strictly follow this release manifest:
 
 - **Locked Package Formats:** Every `v*` release produces **only** three native x86_64 packages built by `nfpm` from a single binary build (`packaging/nfpm.yaml`), plus `SHA256SUMS` (and `SHA256SUMS.sig` when `SIGNING_KEY` is provided):
   1. `<app>_<version>_amd64.deb`
@@ -62,3 +63,24 @@ All six Zvirox Linux desktop repositories (`starship-control`, `screen-studio-pr
 - **Retired Formats:** AppImage, Flatpak, Snap, plain `.tar.gz` archives, and AUR packages/repositories are permanently removed from CI and future planning.
 - **Verification Standard:** Package install, binary presence, desktop validation, and clean removal are verified automatically in clean CI containers (`ubuntu:22.04`, `ubuntu:24.04`, `fedora:latest`, `archlinux:latest`). Separate manual VM release-package tests are removed from planning requirements.
 - **Manifest Version Parity:** CI enforces exact version parity between the git tag (`v<version>`) and `Cargo.toml`, `package.json`, and `tauri.conf.json`.
+
+---
+
+## Reusable workflow inputs (`.github/workflows/linux-release.yml`)
+
+Callers pass `app_name`, `frontend_dir`, `package_manager`, `build_cmd`, `extra_binaries_cmd`, `binary_path`, `nfpm_config`, `runs_on`, `system_deps`, `per_distro_build` (+ `rpm_build_deps`/`arch_build_deps`), `smoke_*` and `check_version_flag` (see the workflow header for the full list). Two inputs cover non-Rust toolchains:
+
+- `pnpm_version` (default `10`) — the pnpm version installed by `pnpm/action-setup` when `package_manager: pnpm`; set it to the app's `packageManager` (Mothership Vibe: `12.29.0`).
+- `go_version` (default `""`) — when set, `actions/setup-go@v5` installs that Go toolchain in the build job(s) before `extra_binaries_cmd` (Mothership Vibe: `1.27.x`). Leave empty for apps without a Go sidecar.
+
+`extra_binaries_cmd` is a single bash step, so it can install additional build tools itself (for example `uv` for a PyInstaller sidecar).
+
+---
+
+## Per-app recipes (`recipes/<app>/`)
+
+Each recipe is the ready-to-copy release manifest for one app: the caller workflow (`.github/workflows/release.yml`), `packaging/nfpm.yaml`, the desktop entry, icons, package scripts and a README explaining the build inputs and package layout.
+
+| Recipe | App | Build shape | Notes |
+| :--- | :--- | :--- | :--- |
+| [`recipes/mothership-vibe/`](recipes/mothership-vibe/README.md) | `climin-ai/mothership-vibe` | pnpm SPA + Tauri/Rust + Go sidecar + Python/PyInstaller sidecar | Multi-toolchain recipe; packages `/usr/bin/mothership-vibe`, `/usr/bin/vibe-automation`, `/usr/lib/mothership-vibe/vibe-server`, desktop entry, hicolor icons, LICENSE; `check_version_flag: true`; Mode A on `ubuntu-22.04` |
