@@ -28,7 +28,7 @@ Manjaro, EndeavourOS).
 | :--- | :--- | :--- |
 | `/usr/bin/mothership-vibe` | `apps/desktop/src-tauri/target/release/mothership-vibe` | Tauri shell; embeds `apps/desktop/dist` via `--features tauri/custom-protocol` |
 | `/usr/bin/vibe-automation` | `target/release/vibe-automation` | PyInstaller one-file binary; the supervisor looks for it next to the app executable |
-| `/usr/lib/mothership-vibe/vibe-server` | `target/release/vibe-server` | Static Go sidecar (`CGO_ENABLED=0`); Tauri's Linux resource dir is `/usr/lib/<package name>` |
+| `/usr/lib/mothership-vibe/vibe-server` | `target/release/vibe-server` | Static Go sidecar (`CGO_ENABLED=0`). Tauri resolves `/usr/lib/<productName>` (`/usr/lib/Mothership Vibe`); the supervisor's `resolve_resource_dir` prefers whichever directory actually holds `vibe-server`, so the package path `/usr/lib/mothership-vibe/vibe-server` is found |
 | `/usr/share/applications/mothership-vibe.desktop` | `packaging/mothership-vibe.desktop` | `Exec=mothership-vibe`, `StartupWMClass=mothership-vibe` |
 | `/usr/share/icons/hicolor/{32,64,128,256,512}x…/apps/mothership-vibe.png` | `packaging/icons/…` | Resized from `apps/desktop/src-tauri/icons/icon.png` |
 | `/usr/share/doc/mothership-vibe/LICENSE` (deb/rpm) · `/usr/share/licenses/mothership-vibe/LICENSE` (arch) | `LICENSE` | MIT |
@@ -40,9 +40,10 @@ Runtime dependencies (nfpm overrides): `libwebkit2gtk-4.1-0`, `libgtk-3-0`,
 
 ## Files in this recipe
 
-Copy into the app repository as-is:
+Copy into the app repository as-is (the app's `packaging/` directory mirrors this recipe byte-for-byte):
 
 - `release.yml` → `.github/workflows/release.yml`
+- `packaging/build.sh` → `packaging/build.sh` (local production build + nfpm packaging, wrapped by `pnpm build:packages`)
 - `packaging/nfpm.yaml`
 - `packaging/mothership-vibe.desktop`
 - `packaging/scripts/postinstall.sh`, `packaging/scripts/preremove.sh`
@@ -95,9 +96,17 @@ in the default (single-binary) mode on `ubuntu-22.04`:
 ## Manual local check (before tagging)
 
 ```bash
-# from the app repo, after building the three binaries into target/release/…
+# from the app repo: builds SPA + Go + PyInstaller + Tauri release, checks
+# version parity, then produces all three packages + SHA256SUMS in dist/packages/
+VERSION=0.1.0 packaging/build.sh              # or: VERSION=0.1.0 pnpm build:packages
+VERSION=0.1.0 packaging/build.sh --skip-build # re-package existing artifacts
+desktop-file-validate packaging/mothership-vibe.desktop
+```
+
+Or call `nfpm` directly after building the three binaries:
+
+```bash
 VERSION=0.1.0 nfpm pkg --config packaging/nfpm.yaml --packager deb       --target /tmp/mothership-vibe_0.1.0_amd64.deb
 VERSION=0.1.0 nfpm pkg --config packaging/nfpm.yaml --packager rpm       --target /tmp/mothership-vibe-0.1.0-1.x86_64.rpm
 VERSION=0.1.0 nfpm pkg --config packaging/nfpm.yaml --packager archlinux --target /tmp/mothership-vibe-0.1.0-1-x86_64.pkg.tar.zst
-desktop-file-validate packaging/mothership-vibe.desktop
 ```
