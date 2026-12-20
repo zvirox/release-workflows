@@ -79,13 +79,20 @@ in the default (single-binary) mode on `ubuntu-22.04`:
    (`check_version_flag: true`), validate the desktop entry, and remove the
    package cleanly.
 7. **publish-release** — GitHub Release with the three packages and checksums;
-   pre-releases for `-`/`+` tags.
+   pre-releases for `-`/`+` tags. `SHA256SUMS.sig` is created only when the
+   `SIGNING_KEY` / `SIGNING_KEY_ID` / `SIGNING_PASSPHRASE` repository secrets
+   are set; otherwise signing is skipped with a log line.
 
 ## App-side prerequisites (PLAN.md P6.3 / P6.4)
 
+- The repository uses the **SHA-256 git object format**; the reusable workflow
+  checks out with `actions/checkout@v6` (v6.0.3+ initializes with
+  `--object-format=sha256`).
 - `apps/web/package.json`, `packages/shared/package.json`,
-  `apps/desktop/package.json`, `apps/desktop/src-tauri/tauri.conf.json` and
-  `apps/desktop/src-tauri/Cargo.toml` all carry the same version (`0.1.0` today).
+  `apps/desktop/package.json`, `apps/desktop/src-tauri/tauri.conf.json`,
+  `apps/desktop/src-tauri/Cargo.toml` (and `Cargo.lock`) all carry the same
+  version — the full tag version, including a prerelease suffix for `-rc`/`-beta`
+  tags (e.g. `0.1.0-rc.1` for tag `v0.1.0-rc.1`; `0.1.0` for `v0.1.0`).
 - `mothership-vibe --version` prints `mothership-vibe <version>` (headless).
 - `apps/desktop/src-tauri/tauri.conf.json` keeps `frontendDist: "../dist"` (the
   build step copies the web SPA there) and `externalBin: ["binaries/vibe-automation"]`.

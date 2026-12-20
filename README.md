@@ -18,7 +18,7 @@ Conducted on Nov 24, 2026 per the **Uniform Linux Release and Packaging Plan** (
 | **Audio Labs Pro** | `audio-labs-pro` | `alp-desktop` (+ `alp-cli`, `alp-infer`) | `Audio Labs Pro` | `ci.yml`, `release.yml` | `0.1.0` / `1.0.0` / `0.1.0` | `v0.0.1-alpha.9` | `.deb`, `.rpm`, Flatpak | **Binary name mismatch** (`alp-desktop` vs repo `audio-labs-pro`); Flatpak job to delete; version mismatch across manifests. |
 | **Easy Edits Pro** | `easy-edits-pro` | `saturn-tauri` (+ `saturn-plugin-worker`) | `Easy Edits Pro` | `ci.yml`, `linux-packages.yml` | `0.1.0` / `0.1.0` / `0.1.0` | `v0.1.3-beta.2` | `.deb`, `.rpm`, Flatpak | **Binary name mismatch** (`saturn-tauri` vs repo `easy-edits-pro`); Flatpak to delete; version was dynamically mutated in CI. |
 | **Net Watch Pro** | `net-watch-pro` | `netwatch-app` (+ `netwatchd`) | `Net Watch Pro` | `ci.yml`, `hardening.yml`, `release.yml` | `0.9.2-beta.4` / `0.9.2-beta.4` / `0.9.2-beta.4` | `v0.9.2-beta.4` | `.deb`, `.rpm`, `.tar.gz`, AUR source tarball | **Binary name mismatch** (`netwatch-app` vs repo `net-watch-pro`); AUR/tarball to delete; daemon & systemd unit to preserve. |
-| **Mothership Vibe** | `climin-ai/mothership-vibe` | `mothership-vibe` (+ `vibe-server`, `vibe-automation`) | `Mothership Vibe` | `release.yml` (calls `linux-release.yml@v1`) | `0.1.0` / `0.1.0` / `0.1.0` | `v0.1.0-rc.1` (pre-release) | `.deb`, `.rpm`, `.pkg.tar.zst` + `SHA256SUMS` | None. Multi-toolchain build (pnpm + Tauri/Rust + Go + Python/PyInstaller); `apps/web/package.json` and `packages/shared/package.json` aligned to `0.1.0`; recipe at `recipes/mothership-vibe/`. |
+| **Mothership Vibe** | `climin-ai/mothership-vibe` | `mothership-vibe` (+ `vibe-server`, `vibe-automation`) | `Mothership Vibe` | `release.yml` (calls `linux-release.yml@v1`) | `0.1.0-rc.1` / `0.1.0-rc.1` / `0.1.0-rc.1` | `v0.1.0-rc.1` (pre-release) | `.deb`, `.rpm`, `.pkg.tar.zst` + `SHA256SUMS` | None. Multi-toolchain build (pnpm + Tauri/Rust + Go + Python/PyInstaller); repo uses the **SHA-256 git object format** (needs `actions/checkout@v6`+, which `linux-release.yml` now uses); recipe at `recipes/mothership-vibe/`. |
 
 ---
 
@@ -75,6 +75,8 @@ Callers pass `app_name`, `frontend_dir`, `package_manager`, `build_cmd`, `extra_
 
 `extra_binaries_cmd` is a single bash step, so it can install additional build tools itself (for example `uv` for a PyInstaller sidecar).
 
+**SHA-256 repositories:** the workflow checks out with `actions/checkout@v6`. v6.0.3+ detects the repository object format through the API and runs `git init --object-format=sha256`; older checkout lines initialize SHA-1 and fail with `couldn't find remote ref <sha>` on SHA-256 repos such as `climin-ai/mothership-vibe`. SHA-1 repositories are unaffected.
+
 ---
 
 ## Per-app recipes (`recipes/<app>/`)
@@ -83,4 +85,4 @@ Each recipe is the ready-to-copy release manifest for one app: the caller workfl
 
 | Recipe | App | Build shape | Notes |
 | :--- | :--- | :--- | :--- |
-| [`recipes/mothership-vibe/`](recipes/mothership-vibe/README.md) | `climin-ai/mothership-vibe` | pnpm SPA + Tauri/Rust + Go sidecar + Python/PyInstaller sidecar | Multi-toolchain recipe; packages `/usr/bin/mothership-vibe`, `/usr/bin/vibe-automation`, `/usr/lib/mothership-vibe/vibe-server`, desktop entry, hicolor icons, LICENSE; `check_version_flag: true`; Mode A on `ubuntu-22.04`; includes `packaging/build.sh` (`pnpm build:packages`) for the identical local build |
+| [`recipes/mothership-vibe/`](recipes/mothership-vibe/README.md) | `climin-ai/mothership-vibe` | pnpm SPA + Tauri/Rust + Go sidecar + Python/PyInstaller sidecar | Multi-toolchain recipe; SHA-256 git repo (`actions/checkout@v6`); packages `/usr/bin/mothership-vibe`, `/usr/bin/vibe-automation`, `/usr/lib/mothership-vibe/vibe-server`, desktop entry, hicolor icons, LICENSE; `check_version_flag: true`; Mode A on `ubuntu-22.04`; includes `packaging/build.sh` (`pnpm build:packages`) for the identical local build |
