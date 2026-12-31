@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.png" alt="Release Workflows logo" width="128" height="128" />
+</p>
+
 # release-workflows
 
 Reusable GitHub Actions workflows for uniform Linux packaging and releases across the Starship Control and Linux desktop application ecosystem.
